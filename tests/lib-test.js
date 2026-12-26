@@ -1,0 +1,28 @@
+const assert = require('assert'), R = require('../public/lib.js');
+const good = { name: 'Sharma Salon', review: 'https://g.page/r/AbC123/review', cat: 'salon', services: 'Haircut, Facial', color: '#aa3300', social: { ig: '@sharma.salon', yt: 'youtube.com/@sharma', wa: '98765 43210', web: 'sharma.com', fb: 'facebook.com/sharma' } };
+let r = R.sanitize(good); assert.deepStrictEqual(r.errors, []);
+assert.strictEqual(r.config.social.wa, 'https://wa.me/919876543210'); assert.strictEqual(r.config.social.ig, 'https://instagram.com/sharma.salon'); assert.strictEqual(r.config.social.web, 'https://sharma.com');
+assert.strictEqual(R.sanitize({ ...good, social: { ig: 'https://www.instagram.com/reel/DhGW73Li0Y0/' } }).config.social.ig, 'https://www.instagram.com/reel/DhGW73Li0Y0/');
+assert.strictEqual(R.sanitize({ ...good, review: 'ChIJN1t_tDeuEmsRUsoyG83frY4' }).config.review, 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4');
+const pageFields = R.sanitize({ ...good, title: 'Welcome <b>', instruction: 'Scan here', logo: 'data:image/png;base64,AAA=' }).config;
+assert.strictEqual(pageFields.title, 'Welcome b'); assert.strictEqual(pageFields.instruction, 'Scan here'); assert.strictEqual(pageFields.logo, 'data:image/png;base64,AAA=');
+assert.strictEqual(R.sanitize({ ...good, logo: 'data:text/html;base64,AAAA' }).config.logo, undefined);
+console.log('1) valid config + Place ID + social normalisation OK');
+assert.deepStrictEqual(R.dec(R.enc(r.config)), r.config); const hi = R.sanitize({ ...good, name: 'शर्मा सैलून' }); assert.strictEqual(R.dec(R.enc(hi.config)).name, 'शर्मा सैलून'); console.log('2) encode/decode (Hindi naam ke saath) OK');
+const bad = ['javascript:alert(1)', 'http://g.page/r/x', 'https://google.com.evil.com/x', 'https://evilgoogle.com/x', 'https://evil.com/?u=g.page', 'data:text/html,x', '//g.page/x', ''];
+bad.forEach(u => assert(R.sanitize({ ...good, review: u }).errors.length, 'review accept hua: ' + u));
+['javascript:alert(1)', 'https://evil.com/youtube.com', 'https://youtube.com.evil.io'].forEach(u => assert(R.sanitize({ ...good, social: { yt: u } }).errors.length, 'yt accept: ' + u));
+['a/b', '"><script>', 'x'.repeat(40)].forEach(u => assert(R.sanitize({ ...good, social: { ig: u } }).errors.length, 'ig accept: ' + u));
+['javascript:alert(1)', 'https://evil', 'not a url'].forEach(u => assert(R.sanitize({ ...good, social: { web: u } }).errors.length, 'web accept: ' + u));
+assert(R.sanitize({ ...good, social: { wa: '12' } }).errors.length); assert(R.sanitize({ ...good, name: '' }).errors.length);
+console.log('3) attack tests: fake/javascript:/lookalike domains sab reject OK');
+const x = R.sanitize({ ...good, name: '<img src=x onerror=alert(1)>', services: ['<b>a</b>', 'b'.repeat(99)] }).config;
+assert(!/[<>]/.test(x.name + x.services.join('')) && x.services[1].length === 40); assert.strictEqual(R.sanitize({ ...good, color: 'red;}body{x' }).config.color, '#0f6b73'); console.log('4) XSS characters clean, color injection blocked OK');
+const t = R.dec(R.enc({ ...r.config, review: 'javascript:alert(1)', social: { ig: 'https://evil.com' } })); assert(R.sanitize(t).errors.length); assert.strictEqual(R.dec('%%%'), null); assert.strictEqual(R.dec('a'.repeat(7000)), null);
+console.log('5) tampered URL data dobara sanitize hota hai OK');
+assert.strictEqual(R.onColor('#ffffff'), '#10262b'); assert.strictEqual(R.onColor('#000000'), '#ffffff'); console.log('6) button text contrast OK');
+const memory = {}, storage = { getItem: k => memory[k] || null, setItem: (k, v) => { memory[k] = v; } };
+assert(R.track(storage, r.config, 'opens')); assert(R.track(storage, r.config, 'clicks')); assert.deepStrictEqual(R.readAnalytics(storage, r.config), { opens: 1, clicks: 1 });
+assert(R.clearAnalytics(storage, r.config)); assert.deepStrictEqual(R.readAnalytics(storage, r.config), { opens: 0, clicks: 0 }); console.log('7) local aggregate analytics track/clear OK');
+
+assert.strictEqual(R.sanitize({ ...good, loc: ' Hazratganj, <b>Lucknow</b> ' }).config.loc, 'Hazratganj, b Lucknow /b'); assert.strictEqual(R.sanitize(good).config.loc, undefined); console.log('8) location sanitize OK');

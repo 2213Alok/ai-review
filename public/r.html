@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Apna experience share karein</title><link rel="stylesheet" href="style.css"></head><body class="review-body"><div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div><main class="review-page">
+<noscript data-i18n="review.noscript">Is page ke liye JavaScript on karein.</noscript>
+<div class="review-card">
+<p id="err" class="sub review-error" hidden></p>
+<div id="app" class="review-content">
+<header class="review-brand">
+<img id="bizLogo" class="review-business-logo" alt="" hidden>
+<h1 id="biz" class="review-business-name"></h1>
+<p id="pageHeading" class="review-page-heading" hidden></p>
+</header>
+<div class="review-hero">
+<p id="reviewIntro" class="review-intro" data-i18n="review.share">Apna experience Google par share karein</p>
+</div>
+<section id="actions" class="review-actions" aria-label="Review actions">
+<button id="helperToggle" class="review-help" type="button" aria-controls="reviewHelper" aria-expanded="false">
+<span class="action-copy" data-i18n="review.help">Review likhne mein madad chahiye?</span><span class="action-chevron" aria-hidden="true"></span>
+</button>
+<a id="reviewAction" class="review-action" target="_blank" rel="noopener noreferrer">
+<img class="google-icon" src="icons/google.svg" alt="" aria-hidden="true">
+<span class="action-copy" data-i18n="review.give">Google par review dein</span><span class="action-chevron" aria-hidden="true"></span>
+</a>
+</section>
+</div>
+<footer class="review-footer">
+<section id="soc" class="review-social-section" hidden><h2 data-i18n="review.follow">Follow Us</h2><div class="social review-social" id="socl"></div></section>
+<p class="review-attribution">Website Created by <span>Your Take Care</span></p>
+</footer>
+</div>
+<div id="reviewHelper" class="review-helper" hidden role="dialog" aria-modal="true" aria-labelledby="helperTitle">
+<div class="review-helper-panel">
+<header class="review-helper-header"><h2 id="helperTitle">Apne review mein madad lein</h2><button id="helperClose" class="helper-close" type="button" aria-label="Band karein">×</button></header>
+<p class="sub">Sabhi options yahin milenge. Suggestion chunne par woh copy hoga aur Google review khulega; wahan review box mein paste karein.</p>
+<section class="helper-section"><h3>Rating chunein</h3><div id="stars" class="review-stars" role="radiogroup" aria-label="Rating"></div></section>
+<section id="q" class="helper-section">
+<div id="groups"></div>
+<label for="lang">Language</label><select id="lang"></select>
+<label for="note">Apne anubhav ka ek chhota note (optional)</label><textarea id="note" rows="2" maxlength="300"></textarea>
+<button id="newSuggestions" class="primary ghost" type="button" hidden>Naye review options dekhein</button>
+<div id="sugs" class="review-suggestions" aria-label="Review suggestions"></div>
+<p id="msg" class="hint" aria-live="polite"></p>
+</section>
+</div></div>
+</main>
+<script src="i18n.js"></script>
+<script src="lib.js"></script>
+<script src="template.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},R=RA,B,stars=0,selected={svc:{},pos:{},neg:{}},generationTimer,requestId=0,shownHistory=[];
+var serviceInput=null;
+function storage(){try{return localStorage}catch(e){return null}}
+function fail(m){$('app').hidden=true;$('err').hidden=false;$('err').textContent=m}
+var templatePromise=null;
+function ensureTemplates(done){if(typeof ReviewTemplates!=='undefined'&&ReviewTemplates&&typeof ReviewTemplates.build==='function'){done(ReviewTemplates);return}if(templatePromise){templatePromise.then(done);return}
+ templatePromise=new Promise(function(resolve){var s=document.createElement('script');s.src='template.js';s.async=true;s.onload=function(){resolve(ReviewTemplates)};document.head&&document.head.appendChild(s)});
+ templatePromise.then(done)}
+function analytics(event){var id=R.analyticsId(B);fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:event,businessId:id,campaignId:new URLSearchParams(location.search).get('campaign')||''})}).catch(function(){})}
+function start(raw){var r=R.sanitize(raw);if(r.errors.length)return fail('Yeh link adhura ya galat hai. Business owner se naya link/QR maangein.');B=r.config;init()}
+var q=new URLSearchParams(location.search).get('b'),h=(location.hash.match(/^#c=([\w-]+)$/)||[])[1];
+function startEmbedded(){if(h)start(R.dec(h));else fail('Yeh link sahi nahi hai. Business owner se naya QR maangein.')}
+function missingBusiness(){if(h)startEmbedded();else fail('Yeh business nahi mila. Owner se updated QR maangein; short link ko site par publish karna hota hai.')}
+if(q&&/^[\w-]{1,40}$/.test(q))fetch('data/businesses.json').then(function(r){if(!r.ok)throw new Error('Data load failed');return r.json()}).then(function(l){var f=Array.isArray(l)?l.filter(function(x){return x.slug===q})[0]:null;f?start(f):missingBusiness()}).catch(missingBusiness);
+else startEmbedded();
+function init(){
+ $('biz').textContent=B.name;document.title=B.name+' - Google Review';$('reviewAction').href=B.review;
+ if(B.logo){$('bizLogo').src=B.logo;$('bizLogo').alt=B.name+' logo';$('bizLogo').hidden=false}
+ if(B.title){$('pageHeading').textContent=B.title;$('pageHeading').hidden=false}
+ $('reviewIntro').textContent=B.instruction||'Apna experience Google par share karein';
+ R.track(storage(),B,'opens');analytics('page_view');$('reviewAction').onclick=function(){R.track(storage(),B,'clicks');analytics('google_click')};
+ document.documentElement.style.setProperty('--accent',B.color);document.documentElement.style.setProperty('--on',R.onColor(B.color));
+ document.documentElement.style.setProperty('--secondary',B.secondaryColor||'#f59e0b');document.documentElement.style.setProperty('--page-bg',B.backgroundColor||'#ffffff');document.documentElement.style.setProperty('--page-text',B.textColor||'#10262b');document.documentElement.style.setProperty('--button-bg',B.buttonColor||B.color);
+ document.documentElement.style.setProperty('--button-on',R.onColor(B.buttonColor||B.color));
+ var icons={ig:{name:'Instagram',file:'instagram'},yt:{name:'YouTube',file:'youtube'},wa:{name:'WhatsApp',file:'whatsapp'},web:{name:'Website',file:'website'},fb:{name:'Facebook',file:'facebook'}},n=0;
+ ['ig','yt','wa','web','fb'].forEach(function(k){if(!B.social[k])return;var info=icons[k],a=document.createElement('a'),img=document.createElement('img');a.className='social-'+k;a.href=B.social[k];a.target='_blank';a.rel='noopener noreferrer';a.title=info.name;a.setAttribute('aria-label',info.name);img.className='social-icon';img.src='icons/'+info.file+'.svg';img.alt='';img.setAttribute('aria-hidden','true');a.appendChild(img);$('socl').appendChild(a);n++});
+ $('soc').hidden=!n;
+ ReviewTemplates.LANGUAGES.forEach(function(l){var o=document.createElement('option');o.value=l.code;o.textContent=l.label;$('lang').appendChild(o)});
+ for(var i=1;i<=5;i++)(function(value){var b=document.createElement('button');b.type='button';b.textContent='\u2605';b.setAttribute('role','radio');b.setAttribute('aria-label',value+' star');b.setAttribute('aria-checked','false');b.dataset.n=value;b.onclick=function(){setStars(value)};$('stars').appendChild(b)})(i);
+ if($('helperToggle').addEventListener){$('helperToggle').addEventListener('click',openHelper)}else{$('helperToggle').onclick=openHelper}
+ if($('helperClose').addEventListener){$('helperClose').addEventListener('click',closeHelper)}else{$('helperClose').onclick=closeHelper}
+ $('reviewHelper').onclick=function(e){if(e.target===$('reviewHelper'))closeHelper()};
+ if(document.addEventListener)document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('reviewHelper').hidden)closeHelper()});
+ renderGroups();
+ $('lang').onchange=scheduleGenerate;$('note').oninput=scheduleGenerate;
+ $('newSuggestions').onclick=scheduleGenerate;
+}
+function openHelper(event){if(event&&event.preventDefault)event.preventDefault();$('reviewHelper').hidden=false;$('helperToggle').setAttribute('aria-expanded','true');if(document.body&&document.body.style)document.body.style.overflow='hidden';if($('helperClose').focus)$('helperClose').focus()}
+function closeHelper(){ $('reviewHelper').hidden=true;$('helperToggle').setAttribute('aria-expanded','false');if(document.body&&document.body.style)document.body.style.overflow='';if($('helperToggle').focus)$('helperToggle').focus()}
+function setStars(n){stars=n;[].forEach.call($('stars').children,function(b){var on=+b.dataset.n<=n;b.className=on?'on':'';b.setAttribute('aria-checked',+b.dataset.n===n?'true':'false')});analytics('rating');scheduleGenerate()}
+function group(title,items,key){var h=document.createElement('h3');h.textContent=title;var d=document.createElement('div');d.className='chips';
+ items.forEach(function(it){var c=document.createElement('button');c.type='button';c.className='chip';c.textContent=it.label;c.setAttribute('aria-pressed','false');
+  c.onclick=function(){var on=!selected[key][it.id];if(on)selected[key][it.id]=it;else delete selected[key][it.id];c.setAttribute('aria-pressed',on?'true':'false');scheduleGenerate()};d.appendChild(c)});
+ $('groups').appendChild(h);$('groups').appendChild(d)}
+function renderGroups(){$('groups').innerHTML='';
+ if(B.services.length)group('Aapne kaunsi service li?',B.services.map(function(s){return{id:s,label:s}}),'svc');
+ else{group('Aapne kaunsi service li?',[],'svc');serviceInput=document.createElement('input');serviceInput.type='text';serviceInput.maxLength=80;serviceInput.placeholder='Jaise: consultation, haircut';serviceInput.setAttribute('aria-label','Aapne kaunsi service li?');serviceInput.oninput=function(){selected.svc={};var value=serviceInput.value.trim();if(value)selected.svc[value]={id:value,label:value};scheduleGenerate()};var groups=$('groups');groups.children[groups.children.length-1].appendChild(serviceInput)}
+ group('Kya pasand aaya?',R.ASPECTS,'pos');
+ group('Kya behtar ho sakta hai?',R.ASPECTS,'neg')}
+function payload(){var language=$('lang').value;return{biz:B.name,loc:B.loc||'',stars:stars,lang:language,note:$('note').value,
+ services:Object.keys(selected.svc),positives:Object.keys(selected.pos).map(function(k){return selected.pos[k].pos[language]}),negatives:Object.keys(selected.neg).map(function(k){return selected.neg[k].neg[language]})}}
+function scheduleGenerate(){clearTimeout(generationTimer);var id=++requestId,data=payload(),hasDetails=data.positives.length||data.negatives.length||data.note.trim();data.avoid=shownHistory.slice(-10);$('msg').textContent='';$('newSuggestions').disabled=true;
+ if(!stars){$('newSuggestions').disabled=false;return}
+ generationTimer=setTimeout(function(){if(hasDetails)generate(data,id);else ensureTemplates(function(T){if(id===requestId)show(T.build(data,id),data)})},300)}
+function generate(data,id){var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},15000);
+ analytics('ai_request');
+ fetch('/api/suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:controller.signal})
+ .then(function(response){if(!response.ok)throw new Error('Suggestion request failed: '+response.status);return response.json()})
+ .then(function(result){if(!result||!Array.isArray(result.suggestions))throw new Error('Suggestion response is invalid');if(id===requestId)show(result.suggestions,data)})
+ .catch(function(){if(id===requestId)ensureTemplates(function(T){show(T.build(data,id),data)})})
+ .then(function(){clearTimeout(timer)})}
+function show(list,data){var normalize=function(text){return String(text||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim()},seen={};shownHistory.forEach(function(text){seen[normalize(text)]=true});
+ var unique=(Array.isArray(list)?list:[]).filter(function(text){var key=normalize(text);if(!key||seen[key])return false;seen[key]=true;return true}).slice(0,5),attempt=0;
+ while(unique.length<5&&attempt<6){var fallbackData=Object.assign({},data,{avoid:shownHistory.concat(unique)});if(typeof ReviewTemplates==='undefined'||!ReviewTemplates){ensureTemplates(function(T){T.build(fallbackData,requestId+attempt++).forEach(function(text){var key=normalize(text);if(unique.length<5&&key&&!seen[key]){seen[key]=true;unique.push(text)}})});break}ReviewTemplates.build(fallbackData,requestId+attempt++).forEach(function(text){var key=normalize(text);if(unique.length<5&&key&&!seen[key]){seen[key]=true;unique.push(text)}})}
+ if(unique.length<5){$('msg').textContent='Naye alag suggestions nahi ban paaye. Service ya experience point badal kar try karein.';$('newSuggestions').disabled=false;return}
+ shownHistory=shownHistory.concat(unique).slice(-30);$('sugs').innerHTML='';unique.forEach(function(text){var b=document.createElement('button');b.type='button';b.className='sug';b.textContent=text;b.onclick=function(){chooseSuggestion(text)};$('sugs').appendChild(b)});$('newSuggestions').hidden=false;$('newSuggestions').disabled=false}
+function copyText(text,done){var fallback=function(){var el=document.createElement('textarea');el.value=text;el.setAttribute('readonly','');el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();var copied=false;try{copied=!!document.execCommand('copy')}catch(e){}document.body.removeChild(el);if(copied)done();else $('msg').textContent='Copy nahi hua. Suggestion ko manually select karke copy karein.'};
+ if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){try{navigator.clipboard.writeText(text).then(done,fallback)}catch(e){fallback()}}else fallback()}
+function chooseSuggestion(text){R.track(storage(),B,'clicks');analytics('copy');copyText(text,function(){});window.open(B.review,'_blank','noopener,noreferrer')}
+})();
+</script></body></html>

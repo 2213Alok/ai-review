@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review Assistant</title><link rel="stylesheet" href="style.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
+<body><div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="fx" aria-hidden="true"></div><main><h1>Review Assistant</h1>
+<p class="sub" data-i18n="index.subtitle">Har business ke liye alag review page aur QR. Customer apna asli experience likhta hai, hum sirf words banane mein madad karte hain.</p>
+<section><h2 data-i18n="index.owner">Business owner</h2><p><a class="btn" href="dashboard.html" data-i18n="index.dashboard">Business dashboard</a></p><p><a class="btn ghost" href="create.html" data-i18n="index.new">Naya business add karein</a></p></section>
+<section><h2 data-i18n="index.customer">Customer ke liye</h2><p data-i18n="index.scan">Review page kholne ke liye business ka QR scan karein.</p></section>
+<section><button id="logout" class="primary ghost" type="button" data-i18n="logout">Logout</button></section>
+</main><script src="i18n.js"></script><script>
+(function(){var b=document.getElementById('logout');if(b)b.onclick=function(){fetch('/api/logout',{method:'POST'}).then(function(){window.location.assign('/login.html')})}})();
+</script></body></html>

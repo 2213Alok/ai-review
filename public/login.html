@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login - Review Assistant</title>
+  <meta name="theme-color" content="#0f6b73">
+  <style>
+  *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#10262b;background:#f8fbff}
+  .ra-language-toggle{position:fixed;top:.75rem;right:.75rem;z-index:1000;min-width:7.25rem;min-height:42px;padding:.55rem .9rem;border:1px solid #b9c9cf;border-radius:99px;background:#fff;box-shadow:0 8px 24px -14px rgba(21,59,66,.55);color:#0f6b73;cursor:pointer;font:800 .88rem/1.2 system-ui,sans-serif}
+  .login-wrap{display:flex;min-height:100dvh;align-items:center;justify-content:center;padding:1rem}.login-card{width:min(100%,24rem);padding:1.5rem;border:1px solid #dce8ed;border-radius:16px;background:#fff;box-shadow:0 18px 50px rgba(21,59,66,.12)}
+  h1{margin:0 0 .35rem;font-size:1.75rem}.sub{margin:0 0 1rem;color:#5f7177}form{display:grid;gap:.8rem}label{display:block;margin-bottom:.35rem;font-weight:700}input{width:100%;min-height:46px;padding:.7rem .8rem;border:1px solid #b9c9cf;border-radius:10px;font:inherit}input:focus{outline:3px solid rgba(15,107,115,.18);border-color:#0f6b73}
+  .primary{min-height:46px;border:0;border-radius:10px;background:#0f6b73;color:#fff;font-weight:800;cursor:pointer}.primary:disabled{opacity:.65;cursor:wait}#loginError{min-height:1.25rem;margin:0;color:#c5221f}
+  .password-wrap{position:relative}.password-wrap input{padding-right:4rem}.password-toggle{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);min-height:36px;padding:.35rem .55rem;border:0;border-radius:8px;background:#eef5f6;color:#0f6b73;font-weight:800;cursor:pointer}
+  @media(max-width:360px){.login-card{padding:1.1rem}}
+  </style>
+</head>
+<body>
+  <main class="wide login-wrap">
+    <section class="login-card" aria-labelledby="loginTitle">
+      <h1 id="loginTitle" data-i18n="login.title">Hi</h1>
+      <p class="sub" data-i18n="login.sub">Apna account login karke shuru karein.</p>
+      <form id="loginForm" autocomplete="on">
+        <div>
+          <label for="email" data-i18n="login.email">Email ID</label>
+          <input id="email" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div>
+          <label for="password" data-i18n="login.password">Password</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button id="passwordToggle" class="password-toggle" type="button" aria-label="Password dikhao" aria-pressed="false" data-i18n="login.show">Dikhao</button>
+          </div>
+        </div>
+        <p id="loginError" role="alert" aria-live="polite"></p>
+        <button id="loginButton" class="primary" type="submit" data-i18n="login.submit">Login</button>
+      </form>
+    </section>
+  </main>
+  <script src="i18n.js"></script>
+  <script>
+  (function () {
+    var form = document.getElementById('loginForm');
+    var error = document.getElementById('loginError');
+    var button = document.getElementById('loginButton');
+    var password = document.getElementById('password');
+    var passwordToggle = document.getElementById('passwordToggle');
+    passwordToggle.addEventListener('click', function () {
+      var show = password.type === 'password';
+      password.type = show ? 'text' : 'password';
+      passwordToggle.textContent = show ? (window.RAI ? window.RAI.t('login.hide') : 'Chhupao') : (window.RAI ? window.RAI.t('login.show') : 'Dikhao');
+      passwordToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      passwordToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+    });
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      error.textContent = '';
+      button.disabled = true;
+      button.textContent = 'Checking...';
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        })
+      }).then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) throw new Error(body.error || 'Login failed.');
+          window.location.assign(body.destination || '/dashboard.html');
+        });
+      }).catch(function (exception) {
+        error.textContent = exception.message;
+        button.disabled = false;
+        button.textContent = 'Login';
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

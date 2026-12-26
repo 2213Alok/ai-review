@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Business data dashboard</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div><main class="wide">
+<aside class="saas-sidebar" aria-label="Dashboard navigation"><strong>Review Assistant</strong><nav><a class="active" href="#overview" data-i18n="dashboard.overview">Overview</a><a href="#businesses" data-i18n="dashboard.businesses">My Businesses</a><a href="#qrs" data-i18n="dashboard.qrs">QR Codes</a><a href="#review-pages" data-i18n="dashboard.pages">Review Pages</a><a href="#analytics" data-i18n="dashboard.analytics">Analytics</a><a href="create.html" data-i18n="dashboard.account">Account / New Business</a></nav></aside>
+<div class="saas-main">
+<header class="dashboard-header" id="overview"><div><h1 data-i18n="dashboard.title">Business dashboard</h1><p class="sub" data-i18n="dashboard.sub">Saved business details aur real local analytics.</p></div><div class="row"><a class="btn ghost" href="create.html" data-i18n="dashboard.new">Naya business</a><button id="logout" class="primary ghost" type="button" data-i18n="logout">Logout</button></div></header>
+<section id="metrics" class="metric-grid" aria-label="Overview metrics">
+<article><span data-i18n="dashboard.totalBusinesses">Total Businesses</span><strong id="metricBusinesses">0</strong></article>
+<article><span data-i18n="dashboard.totalQrs">Total QR Codes</span><strong id="metricQrs">0</strong></article>
+<article><span data-i18n="dashboard.opens">QR/Page Opens</span><strong id="metricOpens">0</strong></article>
+<article><span data-i18n="dashboard.clicks">Google Link Clicks</span><strong id="metricClicks">0</strong></article>
+</section>
+<section id="businesses">
+<p class="hint" data-i18n="dashboard.savedHint">Business details aur QR link is browser mein save rehte hain. Customer devices ki local analytics isi dashboard mein dikhti hai.</p>
+<div class="biz-table-head" aria-hidden="true"><span data-i18n="dashboard.business">Business</span><span data-i18n="dashboard.qrCode">QR code</span><span data-i18n="dashboard.actions">Actions</span></div>
+<div id="list"></div><p id="empty" class="hint" data-i18n="dashboard.empty">Abhi koi business save nahi hai.</p>
+</section>
+<section id="qrs"><h2>QR Campaigns</h2><div class="row"><select id="campaignBusiness" aria-label="Business"><option value="">Sab businesses</option></select><input id="campaignName" maxlength="80" placeholder="Campaign name"><button id="createCampaign" class="primary" type="button">Campaign create karein</button></div><div id="campaignList" class="campaign-list"><p class="hint">Campaign data Google Sheet se load hota hai.</p></div></section>
+<section id="analytics"><h2>Reports</h2><button id="exportCsv" class="primary ghost" type="button">CSV export</button><p class="hint">Google Review link clicks ko published reviews nahi mana jayega.</p></section>
+<section><label for="exp">Export (slug wale businesses)</label><textarea id="exp" rows="6" readonly></textarea><p class="hint">Export JSON ko public/data/businesses.json mein paste karke site publish karein.</p></section>
+</div>
+</main>
+<script src="i18n.js"></script>
+<script src="lib.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},R=RA,K='ra_biz',items=[];
+function storage(){try{return localStorage}catch(e){return null}}
+function load(){try{var s=storage();items=s?JSON.parse(s.getItem(K)||'[]'):[]}catch(e){items=[]}}
+function store(){try{storage().setItem(K,JSON.stringify(items));return true}catch(e){return false}}
+function linkFor(c,s){var config={};Object.keys(c).forEach(function(k){config[k]=c[k]});return s?new URL('r.html',location.href).href+'?b='+encodeURIComponent(s)+'#c='+R.enc(config):new URL('r.html',location.href).href+'#c='+R.enc(config)}
+function qrLinkFor(it){if(it.custom&&it.custom.dynamicSourceUrl)return it.custom.dynamicSourceUrl;if(it.custom&&it.custom.dynamicSlug)return new URL('q/'+encodeURIComponent(it.custom.dynamicSlug),location.href).href;return linkFor(it.cfg,it.slug)}
+function ensureDashboardQr(qr,options){if(typeof QRCode==='function'){new QRCode(qr,options);return}var s=document.createElement('script');s.src='vendor/qrcode.min.js';s.async=true;s.onload=function(){if(typeof QRCode==='function')new QRCode(qr,options)};document.head&&document.head.appendChild(s)}
+function render(){
+ var L=$('list');L.innerHTML='';$('empty').hidden=!!items.length;
+ var totals={opens:0,clicks:0};
+ items.forEach(function(it,i){
+  var d=document.createElement('div');d.className='biz';
+  var details=document.createElement('div');details.className='biz-details';
+  var title=document.createElement('strong');title.textContent=it.cfg.name;details.appendChild(title);
+  var info=R.readAnalytics(storage(),it.cfg),stats=document.createElement('span');stats.className='hint';stats.textContent='Local opens: '+info.opens+' · Google clicks: '+info.clicks;details.appendChild(stats);
+ totals.opens+=info.opens;totals.clicks+=info.clicks;
+  d.appendChild(details);
+  var qr=document.createElement('div');qr.className='biz-qr',qrLink=qrLinkFor(it);
+  ensureDashboardQr(qr,{text:qrLink,width:96,height:96,colorDark:it.custom&&it.custom.qrColor||'#000000',colorLight:'#ffffff',correctLevel:(typeof QRCode==='function'&&QRCode.CorrectLevel&&QRCode.CorrectLevel.M)||0});
+  d.appendChild(qr);
+  var actions=document.createElement('div');actions.className='biz-actions';
+  function button(text,fn){var b=document.createElement('button');b.type='button';b.className='primary ghost';b.textContent=text;b.onclick=fn;actions.appendChild(b)}
+  button('Page kholein',function(){window.open(qrLink)});
+  button('QR download',function(){var c=qr.querySelector('canvas'),img=qr.querySelector('img'),u=c&&c.toDataURL&&c.toDataURL('image/png')||img&&img.src;if(u){var a=document.createElement('a');a.href=u;a.download=(it.slug||it.cfg.name||'review-qr')+'.png';a.click()}});
+  button('Copy link',function(){navigator.clipboard&&navigator.clipboard.writeText(qrLink)});
+  button('Edit',function(){window.location.assign('create.html?edit='+encodeURIComponent(it.id||R.analyticsId(it.cfg)))});
+  button('Delete',function(){items=items.filter(function(x,j){return j!==i});if(store()){R.clearAnalytics(storage(),it.cfg);render()}});
+  d.appendChild(actions);L.appendChild(d);
+ });
+ $('metricBusinesses').textContent=items.length;$('metricQrs').textContent=items.length;$('metricOpens').textContent=totals.opens;$('metricClicks').textContent=totals.clicks;
+ $('exp').value=JSON.stringify(items.filter(function(x){return x.slug}).map(function(x){var o={slug:x.slug};for(var k in x.cfg)o[k]=x.cfg[k];if(x.custom&&x.custom.logo)o.logo=x.custom.logo;return o}),null,2);
+ var select=$('campaignBusiness');var current=select.value;select.innerHTML='<option value="">Sab businesses</option>';items.forEach(function(it){var o=document.createElement('option');o.value=it.id||R.analyticsId(it.cfg);o.textContent=it.cfg.name;select.appendChild(o)});if(current)select.value=current;
+}
+$('createCampaign').onclick=function(){
+ var businessId=$('campaignBusiness').value,name=$('campaignName').value.trim();
+ if(!businessId||!name){$('campaignList').textContent='Business aur campaign name required hain.';return}
+ var item=items.filter(function(it){return(it.id||R.analyticsId(it.cfg))===businessId})[0];
+ fetch('/api/campaigns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({campaign:{campaignId:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36),businessId,name,destination:item?linkFor(item.cfg,item.slug):'',status:'active',createdAt:new Date().toISOString()}})})
+ .then(function(r){return r.json().then(function(v){if(!r.ok)throw new Error(v.error||v.message||'Campaign create nahi hua.') ;return v})})
+ .then(function(){ $('campaignName').value='';loadCampaigns()})
+ .catch(function(e){$('campaignList').textContent=e.message});
+};
+function loadCampaigns(){
+ var businessId=$('campaignBusiness').value;
+ fetch('/api/campaigns'+(businessId?'?businessId='+encodeURIComponent(businessId):''))
+ .then(function(r){return r.json().then(function(v){if(!r.ok)throw new Error(v.error||'Campaign load nahi hue.') ;return v})})
+ .then(function(v){$('campaignList').innerHTML='';
+  if(!v.campaigns||!v.campaigns.length){$('campaignList').innerHTML='<p class="hint">Abhi koi campaign nahi hai.</p>';return}
+  v.campaigns.forEach(function(c){var card=document.createElement('article');card.className='campaign-card';var title=document.createElement('strong');title.textContent=c.name;var info=document.createElement('span');info.className='hint';info.textContent=c.status+' · '+c.updatedAt;card.appendChild(title);card.appendChild(info);$('campaignList').appendChild(card)})
+ }).catch(function(e){$('campaignList').textContent=e.message})
+}
+$('campaignBusiness').onchange=loadCampaigns;
+$('exportCsv').onclick=function(){
+ var rows=[['Business','QR/Page opens','Google link clicks'],...items.map(function(it){var a=R.readAnalytics(storage(),it.cfg);return[it.cfg.name,a.opens,a.clicks]})];
+ var csv=rows.map(function(row){return row.map(function(v){return '\"'+String(v).replace(/\"/g,'\"\"')+'\"'}).join(',')}).join('\n');
+ var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),anchor=document.createElement('a');anchor.href=URL.createObjectURL(blob);anchor.download='review-assistant-report.csv';anchor.click();setTimeout(function(){URL.revokeObjectURL(anchor.href)},1000)
+};
+$('logout').onclick=function(){fetch('/api/logout',{method:'POST'}).then(function(){window.location.assign('/login.html')})};
+window.onfocus=render;load();render();loadCampaigns();
+})();
+</script></body></html>

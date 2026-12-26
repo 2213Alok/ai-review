@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Review page banayein</title><link rel="stylesheet" href="style.css"></head><body><div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="fx" aria-hidden="true"></div><main class="wide">
+<h1 data-i18n="create.title">Naya business add karein</h1><p><button id="ownerLogout" class="primary ghost" type="button" data-i18n="logout">Logout</button></p>
+<p class="sub" data-i18n="create.sub">Sirf business ka naam aur Google review link zaroori hai. Baki details optional hain aur bina bhare bhi page aur QR ban jayega.</p>
+<section><div id="stepIndicator" class="step-indicator" aria-label="Form progress"><button type="button" data-step="0" class="active">1. Business</button><button type="button" data-step="1">2. Services</button><button type="button" data-step="2">3. Branding</button><button type="button" data-step="3">4. QR</button><button type="button" data-step="4">5. Preview</button></div><div id="formGrid" class="grid">
+<div><label for="name">Google Business ka naam *</label><input id="name" maxlength="80" autocomplete="organization" placeholder="Jaise: Sharma Salon" required></div>
+<div><label for="cat">Business type (optional)</label><select id="cat"></select></div>
+<div style="grid-column:1/-1"><label for="loc">Business ki location / area (optional)</label><input id="loc" maxlength="60" placeholder="Jaise: Hazratganj, Lucknow"><span class="hint">Reviews mein yeh area naturally use hoga (sirf kuch versions mein).</span></div>
+<div style="grid-column:1/-1"><label for="review">Google review link ya Place ID *</label><input id="review" placeholder="https://g.page/r/.../review" required><span class="hint">Business Profile mein "Get more reviews" se copy karein.</span></div>
+<div style="grid-column:1/-1"><label for="services">Services (optional, comma se alag karein)</label><textarea id="services" rows="2" placeholder="Haircut, Facial, Makeup"></textarea></div>
+<div><label for="ig">Instagram (optional)</label><input id="ig" placeholder="@yourbusiness"></div>
+<div><label for="yt">YouTube link (optional)</label><input id="yt" placeholder="https://youtube.com/@channel"></div>
+<div><label for="wa">WhatsApp number (optional)</label><input id="wa" inputmode="tel" placeholder="9876543210"></div>
+<div><label for="web">Website (optional)</label><input id="web" placeholder="www.example.com"></div>
+<div><label for="fb">Facebook (optional)</label><input id="fb" placeholder="https://facebook.com/page"></div>
+<div><label for="color">Brand color (optional)</label><input id="color" type="color" value="#0f6b73"></div>
+<div><label for="secondaryColor">Secondary color</label><input id="secondaryColor" type="color" value="#f59e0b"></div>
+<div><label for="backgroundColor">Background color</label><input id="backgroundColor" type="color" value="#ffffff"></div>
+<div><label for="textColor">Text color</label><input id="textColor" type="color" value="#10262b"></div>
+<div><label for="buttonColor">Button color</label><input id="buttonColor" type="color" value="#0f6b73"></div>
+<div><label for="logo">Poster / customer page logo (optional; PNG, JPG, WebP; max 300 KB)</label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><span id="logoMsg" class="hint" role="status">Customer page par logo ke liye slug aur published Export JSON zaroori hai.</span></div>
+<div><label for="qrColor">QR color (optional)</label><input id="qrColor" type="color" value="#000000"></div>
+<div><label for="posterTitle">Poster / page heading (optional)</label><input id="posterTitle" maxlength="80" placeholder="Apna experience share karein"></div>
+<div style="grid-column:1/-1"><label for="posterInstruction">Poster / page instruction (optional)</label><input id="posterInstruction" maxlength="160" placeholder="Scan karke apna experience Google par share karein"></div>
+<div><label for="slug">Chhota link naam (optional)</label><input id="slug" maxlength="40" placeholder="sharma-salon"><span class="hint">Sirf a-z, 0-9, hyphen. Isse QR chhota banta hai (neeche export step zaroori).</span></div>
+</div>
+<p id="errs" role="alert"></p>
+<div class="row"><button id="prevStep" class="primary ghost" type="button" hidden>Back</button><button id="nextStep" class="primary" type="button">Next</button><button id="make" class="primary" type="button" hidden>Page Open</button></div></section>
+<section id="out" hidden><h2>Aapka review page</h2>
+<div class="generated-output">
+ <div class="generated-link"><label for="link">Generated business link</label><input id="link" readonly aria-label="Generated business review page link"><div class="row" style="margin:.6rem 0"><button id="copyLink" class="primary ghost" type="button">Link copy</button><a id="openLink" class="btn ghost" target="_blank" rel="noopener">Page kholein</a><a id="shareWa" class="btn ghost" target="_blank" rel="noopener">WhatsApp par bhejein</a></div></div>
+ <div id="generatedQr" class="generated-qr"><h3>QR code</h3><a id="qrOpen" target="_blank" rel="noopener" aria-label="QR se website kholein"><div id="qr"></div></a><p class="hint">QR scan ya is QR par click karne par same business page khulega.</p><div class="row"><button id="dlQr" class="primary ghost" type="button">PNG download</button><button id="dlJpg" class="primary ghost" type="button">JPG download</button><button id="dlSvg" class="primary ghost" type="button">SVG download</button><button id="printBtn" class="primary ghost" type="button">PDF save / Poster print</button></div></div>
+</div>
+<p id="qrmsg" class="hint" aria-live="polite"></p></section>
+</main>
+<div id="poster"><img id="plogo" alt="Business logo" hidden><h1 id="pname"></h1><p id="ptext"></p><img id="pqr" alt="QR code"></div>
+<script src="i18n.js"></script>
+<script src="lib.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},R=RA,K='ra_biz',items=[],cat=$('cat'),cur=null,logoData='',editingDynamicSlug='',editingDynamicSourceUrl='',qrPalette={dark:'#000000',light:'#ffffff'},editingId=null;
+var SHEETS_WEB_APP_URL=(window.RA_CONFIG&&window.RA_CONFIG.sheetsUrl)||'https://script.google.com/macros/s/AKfycbxOSCBsSmnmT5hMSGo9oQ2HA3cR-NQDSZ6dsHzklIiHMGHEbTbpin8VqTfQaQxdgjmM/exec';
+if(location&&/^https?:$/.test(location.protocol||'')){fetch('/api/config',{headers:{'Accept':'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(config){if(config&&config.sheetsUrl)SHEETS_WEB_APP_URL=config.sheetsUrl}).catch(function(){})}
+$('ownerLogout').onclick=function(){fetch('/api/logout',{method:'POST'}).then(function(){window.location.assign('/login.html')})};
+Object.keys(R.PRESETS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=R.PRESETS[k].n;cat.appendChild(o)});
+function preset(){var s=(R.PRESETS[cat.value]||R.PRESETS.other).s.join(', ');if(!$('services').value)$('services').value=s}
+cat.onchange=preset;
+var formStep=0,highestStep=0;
+var DRAFT_KEY='ra_biz_draft';
+var qrScripts={qrcode:null,jsQR:null,svg:null};
+function loadScript(name,src,done){if(qrScripts[name]){qrScripts[name].then(done);return}qrScripts[name]=new Promise(function(resolve,reject){var s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=reject;if(document.head)document.head.appendChild(s)});qrScripts[name].then(done,function(){done(false)})}
+function ensureQr(done){if(typeof QRCode==='function'){done(QRCode);return}loadScript('qrcode','vendor/qrcode.min.js',function(){done(typeof QRCode==='function'?QRCode:null)})}
+function ensureJsQr(done){if(typeof jsQR==='function'){done(jsQR);return}loadScript('jsQR','vendor/jsQR.js',function(){done(typeof jsQR==='function'?jsQR:null)})}
+function showStep(step){
+ formStep=Math.max(0,Math.min(4,step));
+ var children=$('formGrid').children;
+ var groups=[
+  ['name','cat','loc','review'],
+  ['services','ig','yt','wa','web','fb'],
+  ['color','secondaryColor','backgroundColor','textColor','buttonColor','logo','posterTitle','posterInstruction'],
+  ['qrColor','slug'],
+  []
+ ];
+ [].forEach.call(children,function(el){var found=false;groups[formStep].forEach(function(id){if(el.querySelector&&el.querySelector('#'+id))found=true});el.hidden=!found});
+ [].forEach.call($('stepIndicator').children,function(el,index){el.className=index===formStep?'active':''});
+ $('prevStep').hidden=formStep===0;$('nextStep').hidden=formStep===4;$('make').hidden=formStep!==4;
+ if(formStep>=3){loadScript('qrcode','vendor/qrcode.min.js',function(){});loadScript('svg','vendor/qrcode-generator.js',function(){})}
+ if(formStep===4&&typeof makePage==='function')makePage(false);
+}
+function saveDraft(){
+ try{var s=storage();if(!s)return;s.setItem(DRAFT_KEY,JSON.stringify({step:formStep,raw:raw(),logoData:logoData}))}catch(e){}
+}
+function loadDraft(){
+ try{var s=storage();if(!s)return;var draft=JSON.parse(s.getItem(DRAFT_KEY)||'null');if(!draft||!draft.raw)return;
+  var r=draft.raw;$('name').value=r.name||'';$('cat').value=r.cat||cat.value;$('loc').value=r.loc||'';$('review').value=r.review||'';$('services').value=r.services||'';
+  ['ig','yt','wa','web','fb'].forEach(function(k){$(k).value=(r.social&&r.social[k])||''});
+  ['color','secondaryColor','backgroundColor','textColor','buttonColor','qrColor','posterTitle','posterInstruction','slug'].forEach(function(k){if(r[k]&&!$(k))return;if(r[k]&&$(k))$(k).value=r[k]});
+  logoData=draft.logoData||'';
+  highestStep=Math.max(highestStep,Math.min(4,draft.step||0));
+  showStep(draft.step||0);
+ }catch(e){}
+}
+$('nextStep').onclick=function(){
+ if(formStep===0&&(!$('name').value.trim()||!$('review').value.trim())){$('errs').textContent='Business name aur Google review link zaroori hai.';return}
+ $('errs').textContent='';highestStep=Math.max(highestStep,formStep+1);showStep(formStep+1);saveDraft()
+};
+$('prevStep').onclick=function(){showStep(formStep-1);saveDraft()};
+[].forEach.call($('stepIndicator').children,function(button,index){button.onclick=function(){if(index>highestStep){$('errs').textContent='Pehle Next button se current steps complete karein.';return}$('errs').textContent='';showStep(index);saveDraft()}});
+if($('formGrid').addEventListener){$('formGrid').addEventListener('input',saveDraft);$('formGrid').addEventListener('change',saveDraft)}
+function storage(){try{return localStorage}catch(e){return null}}
+function raw(){return{name:$('name').value,review:$('review').value,cat:cat.value,loc:$('loc').value,services:$('services').value,color:$('color').value,secondaryColor:$('secondaryColor').value,backgroundColor:$('backgroundColor').value,textColor:$('textColor').value,buttonColor:$('buttonColor').value,qrColor:$('qrColor').value,posterTitle:$('posterTitle').value,posterInstruction:$('posterInstruction').value,slug:$('slug').value,title:$('posterTitle').value,instruction:$('posterInstruction').value,social:{ig:$('ig').value,yt:$('yt').value,wa:$('wa').value,web:$('web').value,fb:$('fb').value}}}
+function base(){return new URL('r.html',location.href).href}
+function load(){try{var s=storage();items=s?JSON.parse(s.getItem(K)||'[]'):[]}catch(e){items=[]}}
+function store(){try{var s=storage();if(!s)throw new Error('Storage unavailable');s.setItem(K,JSON.stringify(items));return true}catch(e){$('qrmsg').textContent='Browser ne save karne nahi diya. Logo file chhoti karke dobara try karein.';return false}}
+function linkFor(c,s){var config={};Object.keys(c).forEach(function(k){config[k]=c[k]});return s?base()+'?b='+s+'#c='+R.enc(config):base()+'#c='+R.enc(config)}
+function custom(){return{qrColor:$('qrColor').value,qrBg:qrPalette.light,title:$('posterTitle').value.trim().slice(0,80),instruction:$('posterInstruction').value.trim().slice(0,160),logo:logoData,dynamicSlug:cur&&cur.dynamicSlug||editingDynamicSlug,dynamicSourceUrl:cur&&cur.dynamicSourceUrl||editingDynamicSourceUrl}}
+function currentPageLink(){var result=R.sanitize(raw()),slug=$('slug').value.trim().toLowerCase();if(result.errors.length||(slug&&!/^[a-z0-9-]{3,40}$/.test(slug)))return'';return linkFor(result.config,slug)}
+function sheetRecord(){var social=cur.cfg.social||{};return{
+ action:'addBusiness',
+ 'Business ID':cur.id||R.analyticsId(cur.cfg),
+ 'Business Name':cur.cfg.name,
+ 'Business Type':(R.PRESETS[cur.cfg.cat]||R.PRESETS.other).n,
+ 'Location / Area':cur.cfg.loc||'',
+ 'Google Review URL':cur.cfg.review,
+ Services:(cur.cfg.services||[]).join(', '),
+ 'Instagram URL':social.ig||'',
+ 'YouTube URL':social.yt||'',
+ 'WhatsApp Number':social.wa||'',
+ 'Website URL':social.web||'',
+ 'Facebook URL':social.fb||'',
+ 'Brand Color':cur.cfg.color||'',
+ 'Short Link Slug':cur.slug||'',
+ 'Review Page URL':linkFor(cur.cfg,cur.slug),
+ 'QR Color':cur.custom.qrColor||'',
+ 'Poster Heading':cur.custom.title||'',
+ 'Poster Instruction':cur.custom.instruction||'',
+ 'Logo Drive URL':'',
+ 'Created At':new Date().toISOString()
+}}
+function saveToSheet(record){return fetch(SHEETS_WEB_APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(record)}).then(function(response){return response.text().then(function(text){var result;try{result=JSON.parse(text)}catch(e){throw new Error('Google Sheet se valid JSON response nahi mila.')}
+ if(!response.ok||!result||result.success!==true)throw new Error(result&&result.message?result.message:'Google Sheet ne save request accept nahi ki (HTTP '+response.status+').')})})}
+function renderQr(link,color){$('qr').innerHTML='';
+ if(typeof QRCode==='function'){try{new QRCode($('qr'),{text:link,width:240,height:240,colorDark:color||'#000000',colorLight:qrPalette.light,correctLevel:(QRCode.CorrectLevel&&QRCode.CorrectLevel.H)||QRCode.CorrectLevel.M||QRCode.CorrectLevel.L});return}catch(x){}} 
+ ensureQr(function(QR){if(!QR){$('qrmsg').textContent='QR generator load nahi hua. Page reload karke dobara try karein.';return}
+ try{new QR({text:link,width:240,height:240,colorDark:color||'#000000',colorLight:qrPalette.light,correctLevel:(QR.CorrectLevel&&QR.CorrectLevel.H)||QR.CorrectLevel.M||QR.CorrectLevel.L})}catch(x){$('qrmsg').textContent='QR load nahi hua. Link ko browser mein kholkar dobara try karein. '+(x&&x.message?x.message:'')}})}
+function showOutput(){var l=linkFor(cur.cfg,cur.slug);$('out').hidden=false;$('link').value=l;$('openLink').href=l;$('shareWa').href='https://wa.me/?text='+encodeURIComponent(cur.cfg.name+' - apna experience yahan share karein: '+l);
+ $('qrOpen').href=l;
+ $('qrmsg').textContent='';renderQr(l,cur.custom.qrColor)}
+$('logo').onchange=function(e){var file=e.target.files&&e.target.files[0];if(!file){logoData='';return}
+ if(!/^(image\/png|image\/jpeg|image\/webp)$/.test(file.type)||file.size>300*1024){logoData='';$('logo').value='';$('logoMsg').textContent='Sirf PNG, JPG ya WebP logo (max 300 KB) chunein.';return}
+ logoData='';
+ var reader=new FileReader();reader.onload=function(){if(typeof reader.result!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(reader.result)){logoData='';$('logoMsg').textContent='Logo file read nahi ho payi.';return}
+  logoData=reader.result;$('logoMsg').textContent='Logo ready. Customer page par dikhane ke liye chhota link naam bhar kar Export JSON publish karein.'};
+ reader.onerror=function(){logoData='';$('logoMsg').textContent='Logo file read nahi ho payi.'};reader.readAsDataURL(file)};
+function dynamicQrLink(){
+ if(cur&&cur.dynamicSlug)return new URL('q/'+encodeURIComponent(cur.dynamicSlug),location.href).href;
+ return '';
+}
+function ensureGeneratedQrMapping(){
+ if(!cur)return Promise.resolve(false);
+ if(!(location&&/^https?:$/.test(location.protocol||'')))return Promise.resolve(false);
+ cur.dynamicSlug=cur.dynamicSlug||cur.custom.dynamicSlug||editingDynamicSlug||'';
+ cur.dynamicSourceUrl=cur.dynamicSourceUrl||cur.custom.dynamicSourceUrl||editingDynamicSourceUrl||'';
+ if(cur.dynamicSlug&&cur.dynamicSourceUrl)return Promise.resolve(cur.dynamicSourceUrl);
+ if(!cur.dynamicSlug)cur.dynamicSlug=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,16):(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/gi,'').slice(0,16));
+ var destination=linkFor(cur.cfg,cur.slug);
+ return fetch('/api/qr-mappings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({generated:true,slug:cur.dynamicSlug,businessId:cur.id,destination:destination})}).then(function(response){return response.json().then(function(result){if(!response.ok||!result.success)throw new Error(result.error||'Dynamic QR mapping save nahi hua.');cur.dynamicSourceUrl=result.sourceUrl||dynamicQrLink();cur.custom=Object.assign({},cur.custom,{dynamicSlug:cur.dynamicSlug,dynamicSourceUrl:cur.dynamicSourceUrl});return cur.dynamicSourceUrl})});
+}
+function saveBusiness(){if(!cur)return;
+ var key=editingId||cur.id,old=items;items=items.filter(function(x){return(x.id||R.analyticsId(x.cfg))!==key});
+ cur.id=R.analyticsId(cur.cfg);items.push(cur);var localSaved=store();if(!localSaved)items=old;else{editingId=null;render()}
+ try{var draftStorage=storage();if(draftStorage)draftStorage.removeItem(DRAFT_KEY)}catch(e){}
+ var button=$('make'),record=sheetRecord();button.disabled=true;
+ $('qrmsg').textContent=localSaved?'Device par save ho gaya; Google Sheet mein bhej rahe hain...':'Browser storage mein save nahi hua; Google Sheet mein bhej rahe hain...';
+ saveToSheet(record).then(function(){
+  return ensureGeneratedQrMapping().then(function(dynamicLink){
+   if(dynamicLink){var qrLink=dynamicLink;$('link').value=linkFor(cur.cfg,cur.slug);$('qrOpen').href=qrLink;renderQr(qrLink,cur.custom.qrColor)}
+  }).then(function(){ $('qrmsg').textContent=(localSaved?'Business device aur Google Sheet dono mein save ho gaya.':'Google Sheet mein save ho gaya, lekin browser storage unavailable hai.')+' Dynamic QR mapping ready hai.'},function(error){throw error});
+ },function(error){$('qrmsg').textContent=(localSaved?'Device par save hua, lekin Google Sheet mein nahi: ':'Google Sheet save nahi hua: ')+error.message}).then(function(){button.disabled=false},function(error){$('qrmsg').textContent=(localSaved?'Business save hua, lekin Dynamic QR mapping nahi hua: ':'Dynamic QR mapping nahi hua: ')+error.message;button.disabled=false})}
+function makePage(save){var r=R.sanitize(raw()),e=r.errors.slice(),slug=$('slug').value.trim().toLowerCase();
+ if(slug&&!/^[a-z0-9-]{3,40}$/.test(slug))e.push('Chhota link naam sirf a-z, 0-9 aur hyphen (3-40 akshar) ho sakta hai.');
+ if(R.onColor($('qrColor').value)==='#10262b')e.push('QR scan aasaan rakhne ke liye dark QR color chunein.');
+ var candidate=e.length?'':linkFor(r.config,slug);
+ $('errs').textContent=e.join('\n');$('out').hidden=!!e.length;if(e.length)return;
+ cur={id:editingId||R.analyticsId(r.config),cfg:r.config,slug:slug,custom:custom()};showOutput();if(save)saveBusiness()}
+$('make').onclick=function(){makePage(true)};
+$('copyLink').onclick=function(){var t=$('link').value,done=function(){ $('qrmsg').textContent='Link copy ho gaya.'};
+ if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){try{navigator.clipboard.writeText(t).then(done,function(){ $('link').focus();$('link').select();var copied=false;try{copied=!!document.execCommand('copy')}catch(e){}$('qrmsg').textContent=copied?'Link copy ho gaya.':'Link selected hai. Copy karne ke liye manually press CTRL+C.'})}catch(e){$('link').focus();$('link').select();$('qrmsg').textContent='Link selected hai. Copy karne ke liye manually press CTRL+C.'}}else{$('link').focus();$('link').select();var copied=false;try{copied=!!document.execCommand('copy')}catch(e){}$('qrmsg').textContent=copied?'Link copy ho gaya.':'Link selected hai. Copy karne ke liye manually press CTRL+C.'}};
+function png(){var c=$('qr').querySelector('canvas'),img=$('qr').querySelector('img');if(c&&typeof c.toDataURL==='function')return c.toDataURL('image/png');if(img&&/^data:image/.test(img.src||''))return img.src;if(img&&img.src)return img.src;return ''}
+function saveFile(data,name,mime){var anchor=document.createElement('a');anchor.download=name;if(typeof Blob==='function'&&URL.createObjectURL){var objectUrl=URL.createObjectURL(new Blob([data],{type:mime}));anchor.href=objectUrl;anchor.click();setTimeout(function(){URL.revokeObjectURL(objectUrl)},1000)}else{anchor.href='data:'+mime+';charset=utf-8,'+encodeURIComponent(data);anchor.click()}}
+function downloadJpg(){
+ var source=png();if(!source){$('qrmsg').textContent='QR abhi available nahi hai.';return}
+ var image=new Image();image.onload=function(){try{var canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;var context=canvas.getContext('2d');if(!context)throw new Error('JPG canvas available nahi hai.');context.fillStyle=qrPalette.light;context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0);var jpg=canvas.toDataURL('image/jpeg',.95);var anchor=document.createElement('a');anchor.href=jpg;anchor.download=(cur.slug||'review-qr')+'.jpg';anchor.click()}catch(error){$('qrmsg').textContent='JPG download nahi hua: '+error.message}};
+ image.onerror=function(){$('qrmsg').textContent='QR image JPG mein convert nahi ho paayi.'};image.src=source
+}
+function makeSvg(link){
+ if(typeof qrcode!=='function')throw new Error('SVG QR generator load nahi hua.');
+ var code=qrcode(0,'H');code.addData(link);code.make();
+ return code.createSvgTag({cellSize:8,margin:32,scalable:false,alt:'Business review QR code'}).replace('fill="white"','fill="'+qrPalette.light+'"').replace('fill="black"','fill="'+$('qrColor').value+'"')
+}
+$('dlQr').onclick=function(){var u=png();if(!u){$('qrmsg').textContent='QR abhi available nahi hai.';return}var a=document.createElement('a');a.href=u;a.download=(cur.slug||'review-qr')+'.png';a.click()};
+$('dlJpg').onclick=downloadJpg;
+$('dlSvg').onclick=function(){if(!cur){$('qrmsg').textContent='Pehle Page Open karein.';return}try{saveFile(makeSvg(linkFor(cur.cfg,cur.slug)),(cur.slug||'review-qr')+'.svg','image/svg+xml')}catch(error){$('qrmsg').textContent='SVG download nahi hua: '+error.message}};
+function poster(){if(!cur){$('qrmsg').textContent='Pehle Page aur QR banayein.';return false}
+ var u=png();if(!u){$('qrmsg').textContent='QR abhi available nahi hai.';return false}
+ cur.custom=custom();var c=cur.custom;$('pname').textContent=c.title||cur.cfg.name;$('ptext').textContent=c.instruction||'Scan karke apna experience Google par share karein';$('pqr').src=u;$('poster').style.background=cur.cfg.backgroundColor||'#ffffff';$('poster').style.color=cur.cfg.textColor||'#10262b';$('poster').style.borderTop='8px solid '+(cur.cfg.primaryColor||cur.cfg.color||'#0f6b73');
+ $('plogo').hidden=!c.logo;if(c.logo)$('plogo').src=c.logo;else{$('plogo').removeAttribute&&$('plogo').removeAttribute('src');$('plogo').src=''};return true}
+$('printBtn').onclick=function(){if(poster())window.print()};
+$('qrColor').oninput=function(){if(!cur)return;cur.custom=custom();renderQr(linkFor(cur.cfg,cur.slug),$('qrColor').value)};
+$('posterTitle').oninput=$('posterInstruction').oninput=function(){if(cur)cur.custom=custom()};
+['color','secondaryColor','backgroundColor','textColor','buttonColor'].forEach(function(id){$(id).oninput=function(){document.documentElement.style.setProperty('--accent',$('color').value);document.documentElement.style.setProperty('--page-bg',$('backgroundColor').value);document.documentElement.style.setProperty('--page-text',$('textColor').value);document.documentElement.style.setProperty('--button-bg',$('buttonColor').value);saveDraft()}});
+window.onbeforeprint=function(){poster()};
+function fill(c,s,cfg,id){cfg=cfg||{};$('name').value=c.name;$('loc').value=c.loc||'';$('review').value=c.review;cat.value=c.cat;$('services').value=c.services.join(', ');$('color').value=c.color;
+ $('secondaryColor').value=c.secondaryColor||'#f59e0b';$('backgroundColor').value=c.backgroundColor||'#ffffff';$('textColor').value=c.textColor||'#10262b';$('buttonColor').value=c.buttonColor||c.color;
+ ['ig','yt','wa','web','fb'].forEach(function(k){$(k).value=c.social[k]||''});$('slug').value=s||'';
+ $('qrColor').value=cfg.qrColor||'#000000';qrPalette={dark:cfg.qrColor||'#000000',light:/^#[0-9a-fA-F]{6}$/.test(cfg.qrBg||'')?cfg.qrBg:'#ffffff'};$('posterTitle').value=cfg.title||'';$('posterInstruction').value=cfg.instruction||'';
+ logoData=cfg.logo||'';$('logoMsg').textContent=logoData?'Saved poster logo ready.':'';$('logo').value='';
+ editingDynamicSlug=cfg.dynamicSlug||'';editingDynamicSourceUrl=cfg.dynamicSourceUrl||'';
+ cur=null;
+ editingId=id||R.analyticsId(c);window.scrollTo&&window.scrollTo(0,0)}
+function render(){var L=$('list');if(!L)return;
+ L.innerHTML='';$('empty').hidden=!!items.length;
+ items.forEach(function(it,i){var d=document.createElement('div');d.className='biz';var t=document.createElement('strong');t.textContent=it.cfg.name;
+  var a=R.readAnalytics(storage(),it.cfg),stats=document.createElement('span');stats.className='hint';stats.textContent='Local QR/page opens: '+a.opens+' · Google link clicks: '+a.clicks;
+  var details=document.createElement('div');details.className='biz-details';details.appendChild(t);details.appendChild(stats);
+  d.appendChild(details);
+  var qr=document.createElement('div');qr.className='biz-qr';var qrLink=it.custom&&it.custom.dynamicSourceUrl?it.custom.dynamicSourceUrl:(it.custom&&it.custom.dynamicSlug?new URL('q/'+encodeURIComponent(it.custom.dynamicSlug),location.href).href:linkFor(it.cfg,it.slug));
+  if(typeof QRCode==='function')try{new QRCode(qr,{text:qrLink,width:96,height:96,colorDark:it.custom&&it.custom.qrColor||'#000000',colorLight:'#ffffff',correctLevel:(QRCode.CorrectLevel&&QRCode.CorrectLevel.M)||QRCode.CorrectLevel.L})}catch(e){}
+  d.appendChild(qr);
+  var actions=document.createElement('div');actions.className='biz-actions';
+  [['Page kholein',function(){window.open(qrLink)}],['QR download',function(){var c=qr.querySelector('canvas'),img=qr.querySelector('img'),u=c&&c.toDataURL&&c.toDataURL('image/png')||img&&img.src;if(u){var link=document.createElement('a');link.href=u;link.download=(it.slug||it.cfg.name||'review-qr')+'.png';link.click()} }],['Copy link',function(){navigator.clipboard&&navigator.clipboard.writeText(qrLink)}],['Edit',function(){fill(it.cfg,it.slug,it.custom,it.id)}],['Delete',function(){var old=items;items=items.filter(function(x,j){return j!==i});if(!store()){items=old;return}R.clearAnalytics(storage(),it.cfg);render()}]]
+  .forEach(function(a){var b=document.createElement('button');b.type='button';b.className='primary ghost';b.textContent=a[0];b.onclick=a[1];actions.appendChild(b)});d.appendChild(actions);L.appendChild(d)});
+ var exp=$('exp');if(exp)exp.value=JSON.stringify(items.filter(function(x){return x.slug}).map(function(x){var o={slug:x.slug};for(var k in x.cfg)o[k]=x.cfg[k];if(x.custom&&x.custom.logo)o.logo=x.custom.logo;return o}),null,2)}
+window.onfocus=render;load();render();loadDraft();if(!storage()||!storage().getItem(DRAFT_KEY))showStep(0);
+var editId=new URLSearchParams(location.search).get('edit');
+if(editId){var found=items.filter(function(x){return(x.id||R.analyticsId(x.cfg))===editId})[0];if(found)fill(found.cfg,found.slug,found.custom,found.id||R.analyticsId(found.cfg))}
+})();
+</script></body></html>

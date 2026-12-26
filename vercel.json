@@ -1,0 +1,22 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/login", "destination": "/api/login" },
+    { "source": "/api/logout", "destination": "/api/logout" },
+    { "source": "/api/config", "destination": "/api/config" },
+    { "source": "/api/qr-mappings", "destination": "/api/qr-mappings" },
+    { "source": "/api/analytics", "destination": "/api/analytics" },
+    { "source": "/api/suggest", "destination": "/api/suggest" }
+    ,
+    { "source": "/q/:slug", "destination": "/api/qr-route?slug=:slug" }
+  ],
+  "headers": [
+    { "source": "/(.*)\\.css", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, must-revalidate" }] },
+    { "source": "/(.*)\\.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, must-revalidate" }] },
+    { "source": "/(.*)\\.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/q/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ],
+  "functions": {
+    "api/suggest.js": { "includeFiles": "public/template.js" }
+  }
+}
